@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+.idea/
+*_wpftmp.csproj
+*.user
+*.suo
+*.log

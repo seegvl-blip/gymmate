@@ -1,0 +1,731 @@
+<UserControl x:Class="GymMate.Views.ProfileView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:GymMate.Views">
+    <UserControl.Resources>
+        <Style x:Key="FormError" TargetType="TextBlock" BasedOn="{StaticResource ErrorText}">
+            <Setter Property="Visibility" Value="Visible"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding EditError}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="TrainerFormError" TargetType="TextBlock" BasedOn="{StaticResource ErrorText}">
+            <Setter Property="Visibility" Value="Visible"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding TrainerFormError}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="2,0,0,6"/>
+        </Style>
+
+        <DataTemplate x:Key="TrainerDocumentRow">
+            <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="8"
+                    Padding="9,7" Margin="0,0,0,6">
+                <DockPanel>
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                        <Button Content="Открыть" Style="{StaticResource LinkButton}"
+                                FontSize="11" Padding="4,2"
+                                Command="{Binding OpenCommand}"/>
+                        <Button Content="Удалить" Style="{StaticResource LinkButton}"
+                                FontSize="11" Padding="4,2"
+                                Foreground="{DynamicResource ErrorBrush}"
+                                Command="{Binding RemoveCommand}"
+                                Visibility="{Binding CanRemove, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding FileName}" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="UserSupportRequestCard">
+            <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="10"
+                    Padding="10" Margin="0,8,0,0">
+                <StackPanel>
+                    <DockPanel>
+                        <Border DockPanel.Dock="Right" VerticalAlignment="Top">
+                            <Border.Style>
+                                <Style TargetType="Border" BasedOn="{StaticResource Pill}">
+                                    <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsAnswered}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsClosed}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource BackgroundBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding StatusLabel}" FontSize="10" FontWeight="SemiBold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsAnswered}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsClosed}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+                        <TextBlock Text="{Binding Subject}" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextBrush}"
+                                   TextWrapping="Wrap" Margin="0,0,8,0"/>
+                    </DockPanel>
+                    <TextBlock Text="{Binding CreatedText}" Style="{StaticResource Caption}"
+                               Margin="0,2,0,0"/>
+                    <TextBlock Text="{Binding Message}" Style="{StaticResource BodySmall}"
+                               Margin="0,6,0,0"/>
+
+                    <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="8"
+                            Padding="9,7" Margin="0,8,0,0"
+                            Visibility="{Binding HasReply, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <TextBlock Text="Ответ поддержки" Style="{StaticResource Caption}"
+                                       FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding Reply}" Style="{StaticResource BodySmall}"
+                                       Margin="0,3,0,0"/>
+                            <TextBlock Text="{Binding AnsweredText}" Style="{StaticResource Caption}"
+                                       Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="16,18,16,24">
+            <StackPanel Margin="0,4,52,0">
+                <TextBlock Text="Профиль" Style="{StaticResource Heading}" FontSize="26"/>
+                <TextBlock Text="Ваша карточка в GymMate" Style="{StaticResource Caption}"
+                           Margin="0,3,0,0"/>
+            </StackPanel>
+
+            <!-- Просмотр профиля -->
+            <StackPanel>
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Setter Property="Visibility" Value="Visible"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsEditing}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsTrainerFormOpen}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
+                <Border CornerRadius="22" Padding="18" Margin="0,16,0,0">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#7C4DFF" Offset="0"/>
+                            <GradientStop Color="#5426D6" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <views:AvatarView Size="72" Width="72" Height="72"
+                                              AvatarPath="{Binding AvatarPath}"
+                                              Initial="{Binding Initial}"
+                                              Background="#26FFFFFF"/>
+                            <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Title}" Foreground="White"
+                                               FontSize="21" FontWeight="Bold" TextWrapping="Wrap"/>
+                                    <Border Grid.Column="1" Width="19" Height="19" CornerRadius="10"
+                                            Background="#2F80ED" Margin="6,2,0,0"
+                                            VerticalAlignment="Top" ToolTip="Телефон подтверждён"
+                                            Visibility="{Binding IsPhoneVerified, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="10" Foreground="White"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </Grid>
+                                <TextBlock Text="{Binding LocationLine}" Foreground="#E3DAFF"
+                                           FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Border Background="{DynamicResource AccentBrush}" CornerRadius="8"
+                                            Padding="7,2">
+                                        <TextBlock Text="{Binding Goal}" FontSize="10" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource AccentTextBrush}"/>
+                                    </Border>
+                                    <Border Background="#26FFFFFF" CornerRadius="8" Padding="7,2"
+                                            Margin="6,0,0,0">
+                                        <TextBlock Text="{Binding Level}" FontSize="10" FontWeight="SemiBold"
+                                                   Foreground="White"/>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                        <Button Content="Редактировать профиль" Style="{StaticResource SmallSecondaryButton}"
+                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,16,0,0"
+                                Command="{Binding BeginEditCommand}"/>
+                    </StackPanel>
+                </Border>
+
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}" Padding="10" Margin="0,0,5,0">
+                        <StackPanel>
+                            <TextBlock Text="{Binding WorkoutsCount}" FontSize="22" FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding WorkoutsCaption}" Style="{StaticResource Caption}"
+                                       TextAlignment="Center" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource Card}" Padding="10" Margin="5,0">
+                        <StackPanel>
+                            <TextBlock Text="{Binding PartnersCount}" FontSize="22" FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding PartnersCaption}" Style="{StaticResource Caption}"
+                                       TextAlignment="Center" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Card}" Padding="10" Margin="5,0,0,0">
+                        <StackPanel>
+                            <TextBlock Text="{Binding DaysCount}" FontSize="22" FontWeight="Bold"
+                                       Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding DaysCaption}" Style="{StaticResource Caption}"
+                                       TextAlignment="Center" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Серия тренировок -->
+                <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="52" Height="52" CornerRadius="16"
+                                    Background="{DynamicResource AccentBrush}">
+                                <TextBlock Text="🔥" FontFamily="Segoe UI Emoji"
+                                           FontSize="24"
+                                           Foreground="{DynamicResource AccentTextBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding StreakText}" FontSize="21"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource TextBrush}"/>
+                                <TextBlock Text="{Binding StreakCaption}"
+                                           Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="Серия считается по неделям, в которых есть хотя бы одна отметка в зале."
+                                   Style="{StaticResource Caption}" Margin="0,10,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Роль в GymMate -->
+                <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                    <StackPanel>
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" Style="{StaticResource Pill}"
+                                    Background="{DynamicResource PrimarySoftBrush}">
+                                <TextBlock Text="{Binding RoleLabel}" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryBrush}"/>
+                            </Border>
+                            <TextBlock Text="Роль" Style="{StaticResource SectionTitle}"/>
+                        </DockPanel>
+                        <TextBlock Text="{Binding RoleDescription}" Style="{StaticResource Caption}"
+                                   Margin="0,4,0,0"/>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0"
+                                    Visibility="{Binding IsStaffRole, Converter={StaticResource InverseBoolToVis}}">
+                            <Button Content="Тренирующийся" Command="{Binding SelectTraineeRoleCommand}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource RoleChipButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsTraineeRole}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="Тренер" Command="{Binding SelectTrainerRoleCommand}"
+                                    Margin="8,0,0,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource RoleChipButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsTrainerRole}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource PrimarySoftBrush}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </StackPanel>
+
+                        <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="10"
+                                Padding="10,9" Margin="0,10,0,0"
+                                Visibility="{Binding IsManagerRole, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Роль менеджера назначается администратором. Вы проверяете анкеты тренеров и отвечаете на обращения в поддержку."
+                                       FontSize="11" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource PrimaryBrush}"/>
+                        </Border>
+
+                        <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="10"
+                                Padding="10,9" Margin="0,10,0,0"
+                                Visibility="{Binding IsAdminRole, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Роль администратора предустановлена. Вы следите за базой данных и создаёте аккаунты менеджеров во вкладке «Админ»."
+                                       FontSize="11" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource PrimaryBrush}"/>
+                        </Border>
+
+                        <Border Background="{DynamicResource SuccessSoftBrush}" CornerRadius="10"
+                                Padding="10,9" Margin="0,10,0,0"
+                                Visibility="{Binding HasTrainerNotice, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding TrainerNotice}" FontSize="11" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource SuccessBrush}"/>
+                        </Border>
+
+                        <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="10"
+                                Padding="10,9" Margin="0,10,0,0"
+                                Visibility="{Binding IsTrainerApplicationPending, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="Анкета на проверке" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryBrush}"/>
+                                <TextBlock Text="Менеджер проверит данные и активирует роль тренера. Можно дополнить анкету до проверки."
+                                           Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="10"
+                                Padding="10,9" Margin="0,10,0,0"
+                                Visibility="{Binding IsTrainerApplicationRejected, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="Анкета отклонена" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource ErrorBrush}"/>
+                                <TextBlock Text="{Binding TrainerApplicationComment}"
+                                           Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{DynamicResource SuccessSoftBrush}" CornerRadius="10"
+                                Padding="10,9" Margin="0,10,0,0"
+                                Visibility="{Binding ShowTrainerApproved, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <TextBlock Text="Анкета одобрена" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource SuccessBrush}"/>
+                                <TextBlock Text="Роль тренера готова к активации."
+                                           Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{DynamicResource SuccessSoftBrush}" CornerRadius="10"
+                                Padding="10,9" Margin="0,10,0,0"
+                                Visibility="{Binding IsTrainerRole, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Роль тренера активна — в поиске у вашей карточки есть отметка «Тренер»."
+                                       FontSize="11" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource SuccessBrush}"/>
+                        </Border>
+
+                        <Button Content="{Binding TrainerCtaText}" Style="{StaticResource SmallPrimaryButton}"
+                                Command="{Binding TrainerCtaCommand}" Margin="0,10,0,0"
+                                Visibility="{Binding ShowTrainerCta, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Подтверждение номера телефона -->
+                <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                    <StackPanel>
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" Style="{StaticResource Pill}"
+                                    Background="{DynamicResource SuccessSoftBrush}"
+                                    Visibility="{Binding IsPhoneVerified, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Подтверждён" FontSize="10" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource SuccessBrush}"/>
+                            </Border>
+                            <TextBlock Text="Подтверждение профиля" Style="{StaticResource SectionTitle}"/>
+                        </DockPanel>
+                        <TextBlock Text="{Binding PhoneStatusText}" Style="{StaticResource Caption}"
+                                   Margin="0,3,0,0"/>
+                        <TextBlock Text="{Binding PhoneDisplay}" Style="{StaticResource BodySmall}"
+                                   FontWeight="SemiBold" Margin="0,8,0,0"/>
+                        <Button Content="Подтвердить номер" Style="{StaticResource SmallPrimaryButton}"
+                                Command="{Binding DataContext.OpenPhoneVerificationCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                Margin="0,10,0,0"
+                                Visibility="{Binding IsPhoneVerified, Converter={StaticResource InverseBoolToVis}}"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Цель и расписание" Style="{StaticResource SectionTitle}"/>
+                        <WrapPanel Margin="0,10,0,0">
+                            <Border Style="{StaticResource Pill}">
+                                <TextBlock Text="{Binding Goal}" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryBrush}"/>
+                            </Border>
+                            <Border Style="{StaticResource Pill}" Background="{DynamicResource BackgroundBrush}"
+                                    Margin="6,0,0,0">
+                                <TextBlock Text="{Binding Level}" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource SecondaryTextBrush}"/>
+                            </Border>
+                        </WrapPanel>
+                        <Border Style="{StaticResource Divider}"/>
+                        <DockPanel>
+                            <Border Width="34" Height="34" CornerRadius="10"
+                                    Background="{DynamicResource PrimarySoftBrush}" DockPanel.Dock="Left">
+                                <TextBlock Text="&#xE823;" FontFamily="Segoe MDL2 Assets" FontSize="14"
+                                           Foreground="{DynamicResource PrimaryBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="Расписание" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding Schedule}" Style="{StaticResource BodySmall}"
+                                           FontWeight="SemiBold"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                    <StackPanel>
+                        <TextBlock Text="О себе" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="{Binding AboutText}" Style="{StaticResource BodySmall}"
+                                   Foreground="{DynamicResource SecondaryTextBrush}"
+                                   LineHeight="20" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Достижения" Style="{StaticResource SectionTitle}"/>
+                        <ItemsControl ItemsSource="{Binding Achievements}" Margin="0,10,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Width="147" Margin="0,0,8,8" ToolTip="{Binding Description}">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{DynamicResource BackgroundBrush}"/>
+                                                <Setter Property="CornerRadius" Value="10"/>
+                                                <Setter Property="Padding" Value="10"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsUnlocked}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.38"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets"
+                                                       FontSize="16"
+                                                       Foreground="{DynamicResource PrimaryBrush}"/>
+                                            <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextBrush}"
+                                                       TextWrapping="Wrap" Margin="0,5,0,0"/>
+                                            <TextBlock Text="{Binding Description}" FontSize="9"
+                                                       Foreground="{DynamicResource SecondaryTextBrush}"
+                                                       TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,12,0,0"
+                        Visibility="{Binding HasTrainerDocuments, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="Документы тренера" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="Сертификаты и награды из вашей анкеты. Их видит менеджер при проверке."
+                                   Style="{StaticResource Caption}" Margin="0,3,0,0"/>
+                        <ItemsControl ItemsSource="{Binding TrainerDocuments}"
+                                      ItemTemplate="{StaticResource TrainerDocumentRow}"
+                                      Margin="0,10,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Поддержка -->
+                <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                    <StackPanel>
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" Style="{StaticResource Pill}"
+                                    Background="{DynamicResource PrimarySoftBrush}">
+                                <TextBlock Text="Менеджер" FontSize="10" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryBrush}"/>
+                            </Border>
+                            <TextBlock Text="Поддержка" Style="{StaticResource SectionTitle}"/>
+                        </DockPanel>
+                        <TextBlock Text="{Binding SupportCaption}" Style="{StaticResource Caption}"
+                                   Margin="0,3,0,0"/>
+
+                        <Border Background="{DynamicResource SuccessSoftBrush}" CornerRadius="10"
+                                Padding="10,9" Margin="0,10,0,0"
+                                Visibility="{Binding HasSupportNotice, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding SupportNotice}" FontSize="11" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource SuccessBrush}"/>
+                        </Border>
+
+                        <TextBlock Text="Тема" Style="{StaticResource FieldLabel}" Margin="2,12,0,6"/>
+                        <TextBox Text="{Binding SupportSubject, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="Тема обращения"/>
+
+                        <TextBlock Text="Вопрос" Style="{StaticResource FieldLabel}" Margin="2,10,0,6"/>
+                        <TextBox Style="{StaticResource MultilineTextBox}" Height="86"
+                                 Text="{Binding SupportMessage, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="Текст обращения"/>
+
+                        <TextBlock Text="{Binding SupportError}" Style="{StaticResource ErrorText}"
+                                   Margin="2,8,0,0"
+                                   Visibility="{Binding HasSupportError, Converter={StaticResource BoolToVis}}"/>
+
+                        <Button Content="Отправить в поддержку" Style="{StaticResource SmallPrimaryButton}"
+                                Command="{Binding SendSupportRequestCommand}" Margin="0,10,0,0"/>
+
+                        <ItemsControl ItemsSource="{Binding SupportRequests}"
+                                      ItemTemplate="{StaticResource UserSupportRequestCard}"
+                                      Margin="0,6,0,0"/>
+                        <TextBlock Text="Обращений пока нет"
+                                   Style="{StaticResource Caption}" Margin="2,8,0,0"
+                                   Visibility="{Binding HasSupportRequests, Converter={StaticResource InverseBoolToVis}}"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Аккаунт" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Text="Email" Style="{StaticResource Caption}" Margin="0,10,0,1"/>
+                        <TextBlock Text="{Binding Email}" Style="{StaticResource BodySmall}"/>
+                        <TextBlock Text="Телефон" Style="{StaticResource Caption}" Margin="0,8,0,1"/>
+                        <TextBlock Text="{Binding PhoneDisplay}" Style="{StaticResource BodySmall}"/>
+                        <TextBlock Text="{Binding MemberSinceText}" Style="{StaticResource Caption}"
+                                   Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Button Content="Выйти из аккаунта" Style="{StaticResource SecondaryButton}"
+                        Foreground="{DynamicResource ErrorBrush}" Margin="0,10,0,0"
+                        Command="{Binding DataContext.LogoutCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                <TextBlock Text="GymMate · версия 1.0" Style="{StaticResource Caption}"
+                           TextAlignment="Center" Margin="0,10,0,0"/>
+            </StackPanel>
+
+            <!-- Редактирование профиля -->
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="16"
+                    Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock Text="Редактировать профиль" Style="{StaticResource SectionTitle}" FontSize="18"/>
+                    <TextBlock Text="Изменения сразу появятся в ленте и календаре."
+                               Style="{StaticResource Caption}" Margin="0,3,0,0"/>
+
+                    <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="12"
+                            Padding="12" Margin="0,14,0,0"
+                            Visibility="{Binding CanEditAvatar, Converter={StaticResource BoolToVis}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <views:AvatarView Size="64" Width="64" Height="64"
+                                              AvatarPath="{Binding DraftAvatarPath}"
+                                              Initial="{Binding Initial}"
+                                              Background="{DynamicResource PrimarySoftBrush}"/>
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="Фото профиля" FontSize="13" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextBrush}"/>
+                                <TextBlock Text="PNG, JPG или BMP до 5 МБ"
+                                           Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                    <Button Content="Выбрать фото"
+                                            Style="{StaticResource SmallSecondaryButton}"
+                                            Command="{Binding ChooseAvatarCommand}"/>
+                                    <Button Content="Сбросить" Style="{StaticResource LinkButton}"
+                                            Command="{Binding ResetAvatarCommand}" Margin="6,0,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="Имя" Style="{StaticResource Caption}" FontWeight="SemiBold"
+                               Margin="2,16,0,6"/>
+                    <TextBox Text="{Binding DraftName, UpdateSourceTrigger=PropertyChanged}"/>
+
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="92"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Возраст" Style="{StaticResource Caption}" FontWeight="SemiBold"
+                                       Margin="2,0,0,6"/>
+                            <TextBox Text="{Binding DraftAge, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Город" Style="{StaticResource Caption}" FontWeight="SemiBold"
+                                       Margin="2,0,0,6"/>
+                            <ComboBox ItemsSource="{Binding Cities}"
+                                      SelectedItem="{Binding DraftCity, Mode=TwoWay}"
+                                      AutomationProperties.Name="Город"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="Зал" Style="{StaticResource Caption}" FontWeight="SemiBold"
+                               Margin="2,10,0,6"/>
+                    <TextBox Text="{Binding DraftGym, UpdateSourceTrigger=PropertyChanged}"/>
+
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="110"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Цель" Style="{StaticResource Caption}" FontWeight="SemiBold"
+                                       Margin="2,0,0,6"/>
+                            <TextBox Text="{Binding DraftGoal, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Уровень" Style="{StaticResource Caption}" FontWeight="SemiBold"
+                                       Margin="2,0,0,6"/>
+                            <TextBox Text="{Binding DraftLevel, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="Расписание" Style="{StaticResource Caption}" FontWeight="SemiBold"
+                               Margin="2,10,0,6"/>
+                    <TextBox Text="{Binding DraftSchedule, UpdateSourceTrigger=PropertyChanged}"/>
+
+                    <TextBlock Text="О себе" Style="{StaticResource Caption}" FontWeight="SemiBold"
+                               Margin="2,10,0,6"/>
+                    <TextBox Style="{StaticResource MultilineTextBox}" Height="92"
+                             Text="{Binding DraftBio, UpdateSourceTrigger=PropertyChanged}"/>
+
+                    <TextBlock Text="{Binding EditError}" Style="{StaticResource FormError}"
+                               Margin="2,8,0,0"/>
+
+                    <Grid Margin="0,16,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Content="Отмена" Style="{StaticResource SecondaryButton}" Height="44"
+                                Command="{Binding CancelEditCommand}"/>
+                        <Button Grid.Column="2" Content="Сохранить" Style="{StaticResource PrimaryButton}"
+                                Height="44" Command="{Binding SaveCommand}"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Анкета тренера -->
+            <StackPanel Margin="0,16,0,0"
+                        Visibility="{Binding IsTrainerFormOpen, Converter={StaticResource BoolToVis}}">
+                <StackPanel Margin="0,4,52,0">
+                    <TextBlock Text="Анкета тренера" Style="{StaticResource Heading}" FontSize="26"/>
+                    <TextBlock Text="Расскажите о специализации и опыте — анкету проверит менеджер."
+                               Style="{StaticResource Caption}" Margin="0,3,0,0"/>
+                </StackPanel>
+
+                <Border Style="{StaticResource Card}" Padding="16" Margin="0,14,0,0">
+                    <StackPanel>
+                        <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="10"
+                                Padding="10,9" Margin="0,0,0,4">
+                            <TextBlock Text="После отправки анкета получит статус «На проверке». Роль тренера активируется только после одобрения менеджером."
+                                       FontSize="11" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource PrimaryBrush}"/>
+                        </Border>
+
+                        <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="10"
+                                Padding="10,9" Margin="0,8,0,0"
+                                Visibility="{Binding IsTrainerApplicationRejected, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding TrainerApplicationComment}"
+                                       Style="{StaticResource Caption}"
+                                       Foreground="{DynamicResource ErrorBrush}"/>
+                        </Border>
+
+                        <TextBlock Text="Специализация" Style="{StaticResource FieldLabel}"
+                                   Margin="2,12,0,6"/>
+                        <ComboBox ItemsSource="{Binding Specializations}"
+                                  SelectedItem="{Binding DraftSpecialization, Mode=TwoWay}"
+                                  AutomationProperties.Name="Специализация"/>
+
+                        <TextBlock Text="Опыт, лет" Style="{StaticResource FieldLabel}"
+                                   Margin="2,12,0,6"/>
+                        <TextBox Text="{Binding DraftExperience, UpdateSourceTrigger=PropertyChanged}"/>
+
+                        <TextBlock Text="О себе" Style="{StaticResource FieldLabel}"
+                                   Margin="2,12,0,6"/>
+                        <TextBox Style="{StaticResource MultilineTextBox}" Height="120"
+                                 Text="{Binding DraftTrainerAbout, UpdateSourceTrigger=PropertyChanged}"/>
+
+                        <DockPanel Margin="2,14,0,6">
+                            <Button DockPanel.Dock="Right" Content="Прикрепить"
+                                    Style="{StaticResource LinkButton}" FontSize="12"
+                                    Command="{Binding AttachTrainerDocumentsCommand}"
+                                    AutomationProperties.Name="Прикрепить документы"/>
+                            <TextBlock Text="Документы" Style="{StaticResource FieldLabel}"
+                                       Margin="0" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock Text="Сертификаты, награды или диплом. PDF, JPG, PNG, DOC, DOCX · до 10 МБ."
+                                   Style="{StaticResource Caption}" Margin="2,0,0,0"/>
+
+                        <ItemsControl ItemsSource="{Binding TrainerDocuments}"
+                                      ItemTemplate="{StaticResource TrainerDocumentRow}"
+                                      Margin="0,8,0,0"/>
+
+                        <TextBlock Text="Новые документы" Style="{StaticResource Caption}"
+                                   FontWeight="SemiBold" Margin="2,4,0,4"
+                                   Visibility="{Binding HasNewTrainerDocuments, Converter={StaticResource BoolToVis}}"/>
+                        <ItemsControl ItemsSource="{Binding NewTrainerDocuments}"
+                                      ItemTemplate="{StaticResource TrainerDocumentRow}"/>
+
+                        <TextBlock Text="{Binding TrainerDocumentsCaption}"
+                                   Style="{StaticResource Caption}" Margin="2,6,0,0"
+                                   Visibility="{Binding HasAnyTrainerDocuments, Converter={StaticResource InverseBoolToVis}}"/>
+
+                        <TextBlock Text="{Binding TrainerFormError}" Style="{StaticResource TrainerFormError}"
+                                   Margin="2,8,0,0"/>
+
+                        <Button Content="Отправить на проверку" Style="{StaticResource PrimaryButton}"
+                                Command="{Binding SubmitTrainerApplicationCommand}" Margin="0,16,0,0"/>
+                        <Button Content="Отмена" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding CancelTrainerFormCommand}" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

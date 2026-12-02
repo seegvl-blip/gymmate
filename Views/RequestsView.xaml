@@ -1,0 +1,134 @@
+<UserControl x:Class="GymMate.Views.RequestsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:GymMate.Views">
+    <UserControl.Resources>
+        <DataTemplate x:Key="RequestCard">
+            <Border Style="{StaticResource Card}" Padding="16" Margin="0,0,0,10">
+                <StackPanel>
+                    <Grid>
+                        <views:AvatarView Size="64" Width="64" Height="64"
+                                          HorizontalAlignment="Center"
+                                          AvatarPath="{Binding AvatarPath}"
+                                          Initial="{Binding Initial}"
+                                          Background="{DynamicResource PrimarySoftBrush}"/>
+
+                        <Border VerticalAlignment="Top" HorizontalAlignment="Right"
+                                Visibility="{Binding CanRespond, Converter={StaticResource InverseBoolToVis}}">
+                            <Border.Style>
+                                <Style TargetType="Border" BasedOn="{StaticResource Pill}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Status}" Value="accepted">
+                                            <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Status}" Value="declined">
+                                            <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding StatusText}" FontSize="10" FontWeight="SemiBold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Status}" Value="accepted">
+                                                <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Status}" Value="declined">
+                                                <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+                    </Grid>
+
+                    <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextBrush}"
+                               HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                    <TextBlock Text="{Binding GoalLevel}" Style="{StaticResource Caption}"
+                               HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                    <TextBlock Text="{Binding Gym}" Style="{StaticResource Caption}"
+                               HorizontalAlignment="Center"/>
+                    <TextBlock Text="{Binding CreatedText}" Style="{StaticResource Caption}"
+                               HorizontalAlignment="Center" Margin="0,5,0,0"/>
+
+                    <Grid Margin="0,12,0,0"
+                          Visibility="{Binding CanRespond, Converter={StaticResource BoolToVis}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Content="Отклонить" Style="{StaticResource SmallSecondaryButton}"
+                                Command="{Binding DeclineCommand}" Height="42"/>
+                        <Button Grid.Column="2" Content="Принять"
+                                Style="{StaticResource SmallPrimaryButton}"
+                                Command="{Binding AcceptCommand}" Height="42"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="16,18,16,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Margin="0,4,52,0">
+            <TextBlock Text="Заявки" Style="{StaticResource Heading}" FontSize="26"/>
+            <TextBlock Text="Люди, готовые тренироваться вместе" Style="{StaticResource Caption}"
+                       Margin="0,3,0,0"/>
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="0,16,0,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="0,0,0,16">
+                    <StackPanel Visibility="{Binding HasIncoming, Converter={StaticResource BoolToVis}}">
+                        <DockPanel Margin="2,0,0,10">
+                            <Border DockPanel.Dock="Right" Style="{StaticResource Pill}">
+                                <TextBlock Text="{Binding IncomingCount}" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryBrush}"/>
+                            </Border>
+                            <TextBlock Text="Входящие" Style="{StaticResource SectionTitle}"/>
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding Incoming}"
+                                      ItemTemplate="{StaticResource RequestCard}"/>
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding HasOutgoing, Converter={StaticResource BoolToVis}}"
+                                Margin="0,10,0,0">
+                        <DockPanel Margin="2,0,0,10">
+                            <Border DockPanel.Dock="Right" Style="{StaticResource Pill}">
+                                <TextBlock Text="{Binding OutgoingCount}" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryBrush}"/>
+                            </Border>
+                            <TextBlock Text="Исходящие" Style="{StaticResource SectionTitle}"/>
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding Outgoing}"
+                                      ItemTemplate="{StaticResource RequestCard}"/>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <StackPanel VerticalAlignment="Top" HorizontalAlignment="Center" Margin="24,50,24,0"
+                        Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
+                <Border Width="68" Height="68" CornerRadius="34"
+                        Background="{DynamicResource PrimarySoftBrush}" HorizontalAlignment="Center">
+                    <TextBlock Text="&#xE715;" FontFamily="Segoe MDL2 Assets" FontSize="26"
+                               Foreground="{DynamicResource PrimaryBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="Заявок пока нет" Style="{StaticResource SectionTitle}"
+                           HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                <TextBlock Text="Предложите тренировку товарищу из ленты — и заявка появится здесь."
+                           Style="{StaticResource Caption}" TextAlignment="Center"
+                           MaxWidth="250" Margin="0,4,0,0"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

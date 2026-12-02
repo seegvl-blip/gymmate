@@ -1,0 +1,32 @@
+<Application x:Class="GymMate.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:GymMate.ViewModels"
+             xmlns:views="clr-namespace:GymMate.Views"
+             xmlns:conv="clr-namespace:GymMate.Converters">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Colors.Light.xaml"/>
+                <ResourceDictionary Source="Themes/Styles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+            <conv:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis"/>
+
+            <!-- ViewModel -> View -->
+            <DataTemplate DataType="{x:Type vm:WelcomeViewModel}"><views:WelcomeView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:LoginViewModel}"><views:LoginView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:RegisterViewModel}"><views:RegisterView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:FeedViewModel}"><views:FeedView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ChatsViewModel}"><views:ChatsView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ChatViewModel}"><views:ChatView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:PartnerProfileViewModel}"><views:PartnerProfileView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:RequestsViewModel}"><views:RequestsView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:CalendarViewModel}"><views:CalendarView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ManagerViewModel}"><views:ManagerView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:AdminViewModel}"><views:AdminView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ProfileViewModel}"><views:ProfileView/></DataTemplate>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

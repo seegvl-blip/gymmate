@@ -1,0 +1,88 @@
+<UserControl x:Class="GymMate.Views.ReportDialog"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Visibility="{Binding IsOpen, Converter={StaticResource BoolToVis}}">
+    <Grid>
+        <Button Command="{Binding CloseCommand}" Background="{DynamicResource OverlayBrush}"
+                BorderThickness="0" Focusable="False" Cursor="Hand">
+            <Button.Template>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}"/>
+                </ControlTemplate>
+            </Button.Template>
+        </Button>
+
+        <Border VerticalAlignment="Bottom" Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1,1,1,0"
+                CornerRadius="24,24,0,0" Padding="20,10,20,20">
+            <StackPanel>
+                <Border Width="36" Height="4" CornerRadius="2"
+                        Background="{DynamicResource BorderBrushSoft}"
+                        HorizontalAlignment="Center" Margin="0,0,0,12"/>
+
+                <Grid Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="Пожаловаться" Style="{StaticResource Heading}" FontSize="20"/>
+                        <TextBlock Text="{Binding TargetName}" Style="{StaticResource Caption}"
+                                   Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <Button Style="{StaticResource GhostIconButton}" Content="&#xE711;"
+                            FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Top"
+                            Command="{Binding CloseCommand}" ToolTip="Закрыть"/>
+                </Grid>
+
+                <StackPanel Visibility="{Binding IsSubmitted, Converter={StaticResource InverseBoolToVis}}">
+                    <TextBlock Text="Причина" Style="{StaticResource Caption}" FontWeight="SemiBold"
+                               Margin="2,0,0,6"/>
+                    <ItemsControl ItemsSource="{Binding Reasons}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <RadioButton GroupName="reportReason"
+                                             Style="{StaticResource ChipRadio}"
+                                             Content="{Binding Label}"
+                                             ToolTip="{Binding Description}"
+                                             IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                             Margin="0,0,6,6"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="Комментарий" Style="{StaticResource Caption}" FontWeight="SemiBold"
+                               Margin="2,8,0,6"/>
+                    <TextBox Style="{StaticResource MultilineTextBox}" Height="86"
+                             Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Комментарий к жалобе"/>
+                    <TextBlock Text="{Binding Error}" Style="{StaticResource ErrorText}"
+                               Margin="2,6,0,0"
+                               Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"/>
+
+                    <Button Content="Отправить жалобу" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding SubmitCommand}" Margin="0,12,0,0"/>
+                    <Button Content="Отмена" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding CloseCommand}" Margin="0,8,0,0"/>
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding IsSubmitted, Converter={StaticResource BoolToVis}}">
+                    <Border Background="{DynamicResource SuccessSoftBrush}" CornerRadius="12"
+                            Padding="14,12">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                       Foreground="{DynamicResource SuccessBrush}"
+                                       VerticalAlignment="Top"/>
+                            <TextBlock Text="{Binding SuccessMessage}" Style="{StaticResource BodySmall}"
+                                       Foreground="{DynamicResource SuccessBrush}"
+                                       Margin="10,0,0,0" MaxWidth="280"/>
+                        </StackPanel>
+                    </Border>
+                    <Button Content="Готово" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding CloseCommand}" Margin="0,14,0,0"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

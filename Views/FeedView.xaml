@@ -1,0 +1,411 @@
+<UserControl x:Class="GymMate.Views.FeedView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:GymMate.Views">
+    <Grid>
+        <Grid Margin="16,18,16,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Margin="0,4,52,0">
+                <TextBlock Text="Поиск напарников" Style="{StaticResource Heading}" FontSize="26"/>
+                <TextBlock Text="{Binding Gym}" Style="{StaticResource Caption}" Margin="0,3,0,0"/>
+            </StackPanel>
+
+            <!-- Поисковая строка -->
+            <Grid Grid.Row="1" Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Grid>
+                    <TextBox Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                             Height="46" Padding="38,0,34,0" FontSize="13"/>
+                    <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               VerticalAlignment="Center" Margin="14,0,0,0"
+                               IsHitTestVisible="False"/>
+                    <TextBlock Text="Имя или цель" FontSize="13" Margin="38,0,0,0"
+                               VerticalAlignment="Center" IsHitTestVisible="False"
+                               Foreground="{DynamicResource SecondaryTextBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SearchQuery}" Value="">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Button Style="{StaticResource GhostIconButton}" Content="&#xE711;"
+                            Width="28" Height="28" FontSize="11"
+                            HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Margin="0,0,5,0" Command="{Binding ClearQueryCommand}"
+                            ToolTip="Очистить"
+                            Visibility="{Binding HasQuery, Converter={StaticResource BoolToVis}}"/>
+                </Grid>
+
+                <Button Grid.Column="1" Style="{StaticResource FilterButton}" Margin="8,0,0,0"
+                        Command="{Binding OpenFiltersCommand}" ToolTip="Фильтры"
+                        AutomationProperties.Name="Фильтры">
+                    <Grid>
+                        <TextBlock Text="&#xE71C;" FontFamily="Segoe MDL2 Assets" FontSize="17"
+                                   Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Border Background="{DynamicResource AccentBrush}" CornerRadius="8"
+                                MinWidth="16" Height="16" Padding="4,0"
+                                HorizontalAlignment="Right" VerticalAlignment="Top"
+                                Margin="0,-5,-5,0"
+                                Visibility="{Binding HasActiveFilters, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding ActiveFilterCount}" FontSize="9" FontWeight="Bold"
+                                       Foreground="{DynamicResource AccentTextBrush}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Grid>
+                </Button>
+            </Grid>
+
+            <!-- Быстрые фильтры -->
+            <Grid Grid.Row="2" Margin="0,8,0,4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <DockPanel Margin="2,0">
+                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
+                               Text="{Binding OnlineCount, StringFormat={}{0} онлайн}"
+                               Style="{StaticResource Caption}"/>
+                    <TextBlock Text="{Binding Summary}" Style="{StaticResource SectionTitle}" FontSize="14"/>
+                </DockPanel>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,9,0,6">
+                    <RadioButton GroupName="feedFilter" Style="{StaticResource ChipRadio}"
+                                 Content="Все" IsChecked="{Binding IsAllFilter, Mode=TwoWay}"
+                                 Command="{Binding SetFilterCommand}" CommandParameter="all"/>
+                    <RadioButton GroupName="feedFilter" Style="{StaticResource ChipRadio}"
+                                 Content="Сейчас в зале" IsChecked="{Binding IsOnlineFilter, Mode=TwoWay}"
+                                 Command="{Binding SetFilterCommand}" CommandParameter="online"/>
+                    <RadioButton GroupName="feedFilter" Style="{StaticResource ChipRadio}"
+                                 Content="Ищут напарника" IsChecked="{Binding IsLookingFilter, Mode=TwoWay}"
+                                 Command="{Binding SetFilterCommand}" CommandParameter="looking"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Результаты -->
+            <Grid Grid.Row="3">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding Buddies}" Margin="0,3,0,16">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <Grid Width="54" Height="54">
+                                                <views:AvatarView Size="54" Width="54" Height="54"
+                                                                  AvatarPath="{Binding AvatarPath}"
+                                                                  Initial="{Binding Initial}"
+                                                                  Background="{DynamicResource PrimarySoftBrush}"/>
+                                                <Ellipse Width="13" Height="13"
+                                                         Fill="{DynamicResource SuccessBrush}"
+                                                         Stroke="{DynamicResource SurfaceBrush}"
+                                                         StrokeThickness="2"
+                                                         HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                                         Visibility="{Binding IsOnline, Converter={StaticResource BoolToVis}}"/>
+                                            </Grid>
+
+                                            <StackPanel Grid.Column="1" Margin="10,0,2,0"
+                                                        VerticalAlignment="Center">
+                                                <DockPanel>
+                                                    <Border DockPanel.Dock="Right"
+                                                            Background="{DynamicResource AccentBrush}"
+                                                            CornerRadius="9" Padding="7,3" Margin="6,0,0,0">
+                                                        <TextBlock Text="{Binding MatchText}" FontSize="10"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="{DynamicResource AccentTextBrush}"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Title}" FontSize="15"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextBrush}"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                                    <Border Background="{DynamicResource SuccessSoftBrush}"
+                                                            CornerRadius="8" Padding="6,2" Margin="0,0,6,0"
+                                                            VerticalAlignment="Center"
+                                                            Visibility="{Binding IsTrainer, Converter={StaticResource BoolToVis}}">
+                                                        <TextBlock Text="Тренер" FontSize="9"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource SuccessBrush}"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding GoalLevel}"
+                                                               Style="{StaticResource Caption}"
+                                                               VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding CheckedInText}"
+                                                           Style="{StaticResource Caption}" Margin="0,1,0,0"/>
+                                            </StackPanel>
+
+                                            <Button Grid.Column="2" Style="{StaticResource GhostIconButton}"
+                                                    Content="&#xE712;" VerticalAlignment="Top"
+                                                    Command="{Binding MoreCommand}" ToolTip="Действия"
+                                                    AutomationProperties.Name="Действия"/>
+                                        </Grid>
+
+                                        <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="10"
+                                                Padding="10,8" Margin="0,10,0,0">
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Border Style="{StaticResource Pill}"
+                                                            Background="{DynamicResource AccentBrush}"
+                                                            Padding="7,2"
+                                                            Visibility="{Binding LookingForPartner, Converter={StaticResource BoolToVis}}">
+                                                        <TextBlock Text="Ищет напарника" FontSize="10"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource AccentTextBrush}"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Gym}" Style="{StaticResource Caption}"
+                                                               VerticalAlignment="Center" Margin="6,0,0,0"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Activity}"
+                                                           Style="{StaticResource BodySmall}"
+                                                           FontWeight="SemiBold" Margin="0,5,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <Button Content="{Binding ActionText}" Command="{Binding ActCommand}"
+                                                IsEnabled="{Binding ActionEnabled}"
+                                                Style="{StaticResource SmallPrimaryButton}" Margin="0,10,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <StackPanel VerticalAlignment="Top" HorizontalAlignment="Center" Margin="24,40,24,0"
+                            Visibility="{Binding HasFeed, Converter={StaticResource InverseBoolToVis}}">
+                    <Border Width="68" Height="68" CornerRadius="34"
+                            Background="{DynamicResource PrimarySoftBrush}" HorizontalAlignment="Center">
+                        <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="26"
+                                   Foreground="{DynamicResource PrimaryBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="Никого не нашли" Style="{StaticResource SectionTitle}"
+                               HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                    <TextBlock Text="{Binding EmptyText}" Style="{StaticResource Caption}"
+                               TextAlignment="Center" MaxWidth="260" Margin="0,4,0,0"/>
+                    <Button Content="Сбросить фильтры" Style="{StaticResource LinkButton}"
+                            Command="{Binding ResetFiltersCommand}"
+                            HorizontalAlignment="Center" Margin="0,6,0,0"
+                            Visibility="{Binding HasRefinements, Converter={StaticResource BoolToVis}}"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+
+        <!-- Панель фильтров -->
+        <Grid Panel.ZIndex="40" Visibility="{Binding IsFilterOpen, Converter={StaticResource BoolToVis}}">
+            <Button Command="{Binding CloseFiltersCommand}" Background="{DynamicResource OverlayBrush}"
+                    BorderThickness="0" Focusable="False" Cursor="Hand">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"/>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+
+            <Border VerticalAlignment="Bottom" Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1,1,1,0"
+                    CornerRadius="24,24,0,0" Padding="20,10,20,20">
+                <StackPanel>
+                    <Border Width="36" Height="4" CornerRadius="2"
+                            Background="{DynamicResource BorderBrushSoft}"
+                            HorizontalAlignment="Center" Margin="0,0,0,12"/>
+
+                    <Grid Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Фильтры" Style="{StaticResource Heading}" FontSize="20"/>
+                            <TextBlock Text="Подберите напарника под ваши цели"
+                                       Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Button Content="Сбросить" Style="{StaticResource LinkButton}"
+                                Command="{Binding ResetFiltersCommand}"
+                                HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                    </Grid>
+
+                    <TextBlock Text="Цель" Style="{StaticResource SectionTitle}" FontSize="13"
+                               Margin="2,0,0,8"/>
+                    <ItemsControl ItemsSource="{Binding GoalOptions}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <ToggleButton Style="{StaticResource Chip}" Content="{Binding Label}"
+                                              IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                              Margin="0,0,8,8"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="Уровень" Style="{StaticResource SectionTitle}" FontSize="13"
+                               Margin="2,6,0,8"/>
+                    <ItemsControl ItemsSource="{Binding LevelOptions}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <ToggleButton Style="{StaticResource Chip}" Content="{Binding Label}"
+                                              IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                              Margin="0,0,8,8"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Button Content="Показать результаты" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding ApplyFiltersCommand}" Margin="0,14,0,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Действия с карточкой -->
+        <Grid Panel.ZIndex="45" Visibility="{Binding IsActionsOpen, Converter={StaticResource BoolToVis}}">
+            <Button Command="{Binding CloseActionsCommand}" Background="{DynamicResource OverlayBrush}"
+                    BorderThickness="0" Focusable="False" Cursor="Hand">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"/>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+
+            <Border VerticalAlignment="Bottom" Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1,1,1,0"
+                    CornerRadius="24,24,0,0" Padding="20,10,20,20">
+                <StackPanel>
+                    <Border Width="36" Height="4" CornerRadius="2"
+                            Background="{DynamicResource BorderBrushSoft}"
+                            HorizontalAlignment="Center" Margin="0,0,0,12"/>
+
+                    <Grid Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="Действия" Style="{StaticResource Heading}" FontSize="20"/>
+                            <TextBlock Text="{Binding SelectedBuddy.Title}"
+                                       Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Button Style="{StaticResource GhostIconButton}" Content="&#xE711;"
+                                FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                Command="{Binding CloseActionsCommand}" ToolTip="Закрыть"/>
+                    </Grid>
+
+                    <Button Style="{StaticResource ListRowButton}" Padding="12,12" Margin="0,8,0,0"
+                            Command="{Binding MessageSelectedCommand}"
+                            AutomationProperties.Name="Написать сообщение"
+                            Visibility="{Binding SelectedBuddy.IsPartner, Converter={StaticResource BoolToVis}}">
+                        <DockPanel>
+                            <TextBlock Text="&#xE8BD;" FontFamily="Segoe MDL2 Assets" FontSize="17"
+                                       Foreground="{DynamicResource PrimaryBrush}"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock Text="Написать сообщение" Style="{StaticResource BodySmall}"
+                                       FontWeight="SemiBold" Margin="12,0,0,0"
+                                       VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource ListRowButton}" Padding="12,12" Margin="0,4,0,0"
+                            Command="{Binding AskReportCommand}"
+                            AutomationProperties.Name="Пожаловаться">
+                        <DockPanel>
+                            <TextBlock Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets" FontSize="17"
+                                       Foreground="{DynamicResource PrimaryBrush}"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock Text="Пожаловаться" Style="{StaticResource BodySmall}"
+                                       FontWeight="SemiBold" Margin="12,0,0,0"
+                                       VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource ListRowButton}" Padding="12,12" Margin="0,4,0,0"
+                            Command="{Binding AskBlockCommand}"
+                            AutomationProperties.Name="Заблокировать">
+                        <DockPanel>
+                            <TextBlock Text="⊘" FontFamily="Segoe UI Symbol" FontSize="19"
+                                       Foreground="{DynamicResource ErrorBrush}"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock Text="Заблокировать" Style="{StaticResource BodySmall}"
+                                       FontWeight="SemiBold" Foreground="{DynamicResource ErrorBrush}"
+                                       Margin="12,0,0,0" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Button>
+
+                    <Button Content="Отмена" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding CloseActionsCommand}" Margin="0,14,0,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Подтверждение блокировки -->
+        <Grid Panel.ZIndex="50" Visibility="{Binding IsBlockConfirmOpen, Converter={StaticResource BoolToVis}}">
+            <Button Command="{Binding CancelBlockCommand}" Background="{DynamicResource OverlayBrush}"
+                    BorderThickness="0" Focusable="False" Cursor="Hand">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"/>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+
+            <Border VerticalAlignment="Bottom" Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1,1,1,0"
+                    CornerRadius="24,24,0,0" Padding="20,10,20,20">
+                <StackPanel>
+                    <Border Width="36" Height="4" CornerRadius="2"
+                            Background="{DynamicResource BorderBrushSoft}"
+                            HorizontalAlignment="Center" Margin="0,0,0,16"/>
+
+                    <Border Width="54" Height="54" CornerRadius="27"
+                            Background="{DynamicResource DangerSoftBrush}" HorizontalAlignment="Center">
+                        <TextBlock Text="⊘" FontFamily="Segoe UI Symbol" FontSize="30"
+                                   Foreground="{DynamicResource ErrorBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource Heading}" FontSize="20" TextAlignment="Center"
+                               Margin="0,12,0,0" TextWrapping="Wrap">
+                        <Run Text="Заблокировать "/><Run Text="{Binding BlockTargetName, Mode=OneWay}"/><Run Text="?"/>
+                    </TextBlock>
+                    <TextBlock Text="Пользователь исчезнет из поиска и чатов. Разблокировать его можно в настройках."
+                               Style="{StaticResource Caption}" TextAlignment="Center"
+                               Margin="10,6,10,0"/>
+
+                    <Button Content="Заблокировать" Style="{StaticResource DangerButton}"
+                            Command="{Binding ConfirmBlockCommand}" Margin="0,18,0,0"/>
+                    <Button Content="Отмена" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding CancelBlockCommand}" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <views:ReportDialog DataContext="{Binding Report}" Panel.ZIndex="55"/>
+    </Grid>
+</UserControl>
