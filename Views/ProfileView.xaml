@@ -301,7 +301,7 @@
                         <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="10"
                                 Padding="10,9" Margin="0,10,0,0"
                                 Visibility="{Binding IsAdminRole, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="Роль администратора предустановлена. Вы следите за базой данных и создаёте аккаунты менеджеров во вкладке «Админ»."
+                            <TextBlock Text="Роль администратора предустановлена. Вы управляете базой данных, журналом изменений и аккаунтами менеджеров во вкладке «Админ»."
                                        FontSize="11" TextWrapping="Wrap"
                                        Foreground="{DynamicResource PrimaryBrush}"/>
                         </Border>

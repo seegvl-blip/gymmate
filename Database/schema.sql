@@ -505,3 +505,34 @@ BEGIN
         ON dbo.UserReports (ReporterUserId, ReportedUserId, Reason)
         WHERE Status = N'open';
 END;
+
+-- Журнал изменений: что пользователи и администраторы меняют в приложении.
+IF OBJECT_ID(N'dbo.AuditLog', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.AuditLog
+    (
+        Id          BIGINT         IDENTITY(1,1) NOT NULL
+                    CONSTRAINT PK_AuditLog PRIMARY KEY,
+        UserId      INT            NULL,
+        UserName    NVARCHAR(100)  NOT NULL
+                    CONSTRAINT DF_AuditLog_UserName DEFAULT (N''),
+        Action      NVARCHAR(50)   NOT NULL,
+        Details     NVARCHAR(500)  NOT NULL
+                    CONSTRAINT DF_AuditLog_Details DEFAULT (N''),
+        CreatedAt   DATETIME2(3)   NOT NULL,
+        CONSTRAINT FK_AuditLog_Users FOREIGN KEY (UserId)
+            REFERENCES dbo.Users (Id) ON DELETE SET NULL
+    );
+END;
+
+IF NOT EXISTS
+(
+    SELECT 1
+    FROM sys.indexes
+    WHERE name = N'IX_AuditLog_CreatedAt'
+      AND object_id = OBJECT_ID(N'dbo.AuditLog')
+)
+BEGIN
+    CREATE INDEX IX_AuditLog_CreatedAt
+        ON dbo.AuditLog (CreatedAt DESC, Id DESC);
+END;

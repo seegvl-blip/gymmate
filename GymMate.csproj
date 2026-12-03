@@ -9,12 +9,19 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.1" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Database\schema.sql" LogicalName="GymMate.Database.schema.sql">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </EmbeddedResource>
     <EmbeddedResource Include="Database\seed.sql" LogicalName="GymMate.Database.seed.sql">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Database\schema.sqlite.sql" LogicalName="GymMate.Database.schema.sqlite.sql">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Database\seed.sqlite.sql" LogicalName="GymMate.Database.seed.sqlite.sql">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </EmbeddedResource>
     <None Update="Database\GymMate.sql">
@@ -25,7 +32,7 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>
-    <Resource Include="Assets\welcome-gym.jpg"/>
-    <Resource Include="Assets\Avatars\*.png"/>
+    <Resource Include="Assets\welcome-gym.jpg" />
+    <Resource Include="Assets\Avatars\*.png" />
   </ItemGroup>
 </Project>

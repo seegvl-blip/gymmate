@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GymMate.Models;
@@ -26,7 +27,7 @@ public partial class MainViewModel : ObservableObject
 
     public MainViewModel()
     {
-        DatabaseService.Instance.Initialize();
+        InitializeStorage();
 
         _isDark = ThemeService.LoadSavedDark();
         ThemeService.Apply(_isDark, persist: false);
@@ -49,6 +50,41 @@ public partial class MainViewModel : ObservableObject
         };
 
         Current = _welcome;
+    }
+
+    /// <summary>
+    /// На компьютере с SQL Server приложение работает с прежней базой.
+    /// Если сервер не запущен или схему не удалось подготовить, молча
+    /// переключаемся на встроенную SQLite-базу, чтобы архив запускался
+    /// на любом компьютере без дополнительной настройки.
+    /// </summary>
+    private static void InitializeStorage()
+    {
+        try
+        {
+            DatabaseService.Instance.Initialize();
+        }
+        catch (Exception ex) when (!DatabaseService.IsPortable)
+        {
+            LogStorageFallback(ex);
+            DatabaseService.UsePortableFallback();
+        }
+    }
+
+    private static void LogStorageFallback(Exception ex)
+    {
+        try
+        {
+            var folder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "GymMate");
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "database-fallback.log"), ex.ToString());
+        }
+        catch
+        {
+            // Переключение на SQLite не должно зависеть от записи журнала.
+        }
     }
 
     [ObservableProperty] private object? _current;
@@ -80,12 +116,15 @@ public partial class MainViewModel : ObservableObject
     public UserAccount? CurrentUser { get; private set; }
     public ObservableCollection<BlockedUserItemViewModel> BlockedUsers { get; } = new();
 
+    public bool ShowUserSettings => IsLoggedIn && !IsAdmin;
+    public bool ShowAdminSettings => IsLoggedIn && IsAdmin;
+
     // ── Навигация ──────────────────────────────────────────────────────────
 
     [RelayCommand]
     private void GoFeed()
     {
-        if (!IsLoggedIn || CurrentUser is null) return;
+        if (!IsLoggedIn || CurrentUser is null || IsAdmin) return;
         _feed.Load(CurrentUser);
         SelectTab(feed: true);
         Current = _feed;
@@ -94,7 +133,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void GoRequests()
     {
-        if (!IsLoggedIn || CurrentUser is null) return;
+        if (!IsLoggedIn || CurrentUser is null || IsAdmin) return;
         _requests.Load(CurrentUser.Id);
         SelectTab(requests: true);
         Current = _requests;
@@ -103,13 +142,13 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void GoChats()
     {
-        if (!IsLoggedIn || CurrentUser is null) return;
+        if (!IsLoggedIn || CurrentUser is null || IsAdmin) return;
         ShowChats();
     }
 
     private void ShowChats()
     {
-        if (!IsLoggedIn || CurrentUser is null) return;
+        if (!IsLoggedIn || CurrentUser is null || IsAdmin) return;
         _chats.Load(CurrentUser.Id);
         SelectTab(chats: true);
         Current = _chats;
@@ -117,7 +156,7 @@ public partial class MainViewModel : ObservableObject
 
     private void OpenChat(int partnerId)
     {
-        if (!IsLoggedIn || CurrentUser is null) return;
+        if (!IsLoggedIn || CurrentUser is null || IsAdmin) return;
 
         if (_chat.Load(CurrentUser.Id, partnerId))
         {
@@ -132,7 +171,7 @@ public partial class MainViewModel : ObservableObject
 
     private void OpenPartnerProfile(int partnerId)
     {
-        if (!IsLoggedIn || CurrentUser is null) return;
+        if (!IsLoggedIn || CurrentUser is null || IsAdmin) return;
 
         if (_partnerProfile.Load(CurrentUser.Id, partnerId))
         {
@@ -144,7 +183,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void GoCalendar()
     {
-        if (!IsLoggedIn || CurrentUser is null) return;
+        if (!IsLoggedIn || CurrentUser is null || IsAdmin) return;
         _calendar.Load(CurrentUser);
         SelectTab(calendar: true);
         Current = _calendar;
@@ -153,14 +192,14 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void OpenWorkoutAssignment()
     {
-        if (!IsLoggedIn || CurrentUser is null) return;
+        if (!IsLoggedIn || CurrentUser is null || IsAdmin) return;
         WorkoutAssignment.Open(CurrentUser);
     }
 
     [RelayCommand]
     private void OpenPhoneVerification()
     {
-        if (!IsLoggedIn || CurrentUser is null) return;
+        if (!IsLoggedIn || CurrentUser is null || IsAdmin) return;
         PhoneVerification.Open(CurrentUser);
     }
 
@@ -200,7 +239,8 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void GoProfile()
     {
-        if (!IsLoggedIn || CurrentUser is null) return;
+        // У администратора нет личного профиля — только панель управления.
+        if (!IsLoggedIn || CurrentUser is null || IsAdmin) return;
         _profile.Load(CurrentUser);
         SelectTab(profile: true);
         Current = _profile;
@@ -209,6 +249,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void GoProfileEdit()
     {
+        if (IsAdmin) return;
         GoProfile();
         if (IsProfileTab)
             _profile.BeginEditCommand.Execute(null);
@@ -264,6 +305,16 @@ public partial class MainViewModel : ObservableObject
         NotificationsEnabled = settings.NotificationsEnabled;
 
         IsLoggedIn = true;
+        IsRolePickerOpen = !user.RoleChosen && !user.IsStaff;
+
+        if (IsAdmin)
+        {
+            // Администратору доступна только панель управления: не загружаем
+            // пользовательские разделы и профиль.
+            GoAdmin();
+            return;
+        }
+
         _feed.Load(user);
         _profile.Load(user);
         _requests.Load(user.Id);
@@ -271,11 +322,7 @@ public partial class MainViewModel : ObservableObject
         _calendar.Load(user);
         LoadBlockedUsers();
 
-        IsRolePickerOpen = !user.RoleChosen;
-
-        if (IsAdmin)
-            GoAdmin();
-        else if (IsManager)
+        if (IsManager)
             GoManager();
         else
             GoFeed();
@@ -286,7 +333,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void ChooseTraineeRole()
     {
-        if (CurrentUser is null) return;
+        if (CurrentUser is null || IsAdmin) return;
 
         DatabaseService.Instance.SetRole(CurrentUser.Id, UserRoles.Trainee);
         CurrentUser.Role = UserRoles.Trainee;
@@ -299,7 +346,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void ChooseTrainerRole()
     {
-        if (CurrentUser is null) return;
+        if (CurrentUser is null || IsAdmin) return;
 
         // Роль тренера активируется только после одобрения анкеты,
         // поэтому сейчас фиксируем выбор и открываем форму анкеты.
@@ -356,7 +403,8 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void OpenSettings()
     {
-        LoadBlockedUsers();
+        if (!IsAdmin)
+            LoadBlockedUsers();
         IsSettingsOpen = true;
     }
 
@@ -392,7 +440,21 @@ public partial class MainViewModel : ObservableObject
 
     partial void OnCurrentChanged(object? value) => UpdateSettingsButton();
 
-    partial void OnIsLoggedInChanged(bool value) => UpdateSettingsButton();
+    partial void OnIsLoggedInChanged(bool value)
+    {
+        UpdateSettingsButton();
+        OnPropertyChanged(nameof(ShowUserSettings));
+        OnPropertyChanged(nameof(ShowAdminSettings));
+    }
+
+    partial void OnIsAdminChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowUserSettings));
+        OnPropertyChanged(nameof(ShowAdminSettings));
+
+        if (value && ReferenceEquals(Current, _profile))
+            GoAdmin();
+    }
 
     private void UpdateSettingsButton() =>
         ShowSettingsButton = IsLoggedIn

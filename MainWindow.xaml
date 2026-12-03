@@ -59,7 +59,8 @@
                              Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}"/>
                 <RadioButton GroupName="nav" Style="{StaticResource NavItem}" Content="Профиль"
                              Tag="&#xE77B;" IsChecked="{Binding IsProfileTab, Mode=TwoWay}"
-                             Command="{Binding GoProfileCommand}"/>
+                             Command="{Binding GoProfileCommand}"
+                             Visibility="{Binding IsAdmin, Converter={StaticResource InverseBoolToVis}}"/>
             </UniformGrid>
         </Border>
 
@@ -123,7 +124,7 @@
                         <StackPanel>
                             <!-- Аккаунт -->
                             <Border Style="{StaticResource Card}" Margin="0,0,0,12"
-                                    Visibility="{Binding IsLoggedIn, Converter={StaticResource BoolToVis}}">
+                                    Visibility="{Binding ShowUserSettings, Converter={StaticResource BoolToVis}}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -143,8 +144,10 @@
                             </Border>
 
                             <TextBlock Text="ОФОРМЛЕНИЕ" Style="{StaticResource Caption}"
-                                       FontWeight="SemiBold" Margin="2,4,0,8"/>
-                            <Border Style="{StaticResource Card}" Padding="14" Margin="0,0,0,12">
+                                       FontWeight="SemiBold" Margin="2,4,0,8"
+                                       Visibility="{Binding ShowUserSettings, Converter={StaticResource BoolToVis}}"/>
+                            <Border Style="{StaticResource Card}" Padding="14" Margin="0,0,0,12"
+                                    Visibility="{Binding ShowUserSettings, Converter={StaticResource BoolToVis}}">
                                 <StackPanel>
                                     <DockPanel>
                                         <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}"
@@ -169,9 +172,10 @@
                             </Border>
 
                             <TextBlock Text="БЕЗОПАСНОСТЬ" Style="{StaticResource Caption}"
-                                       FontWeight="SemiBold" Margin="2,4,0,8"/>
+                                       FontWeight="SemiBold" Margin="2,4,0,8"
+                                       Visibility="{Binding ShowUserSettings, Converter={StaticResource BoolToVis}}"/>
                             <Border Style="{StaticResource Card}" Padding="14" Margin="0,0,0,12"
-                                    Visibility="{Binding IsLoggedIn, Converter={StaticResource BoolToVis}}">
+                                    Visibility="{Binding ShowUserSettings, Converter={StaticResource BoolToVis}}">
                                 <StackPanel>
                                     <DockPanel>
                                         <Border DockPanel.Dock="Right" Style="{StaticResource Pill}"
@@ -223,6 +227,20 @@
                                 </StackPanel>
                             </Border>
 
+                            <Border Style="{StaticResource Card}" Padding="14" Margin="0,0,0,12"
+                                    Visibility="{Binding ShowAdminSettings, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock Text="Режим администратора" Style="{StaticResource SectionTitle}"
+                                               FontSize="14"/>
+                                    <TextBlock Text="{Binding UserName}" Style="{StaticResource BodySmall}"
+                                               Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding UserEmail}" Style="{StaticResource Caption}"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="Пользователи, журнал изменений и редактор таблиц находятся во вкладке «Админ»."
+                                               Style="{StaticResource Caption}" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </Border>
+
                             <TextBlock Text="О ПРИЛОЖЕНИИ" Style="{StaticResource Caption}"
                                        FontWeight="SemiBold" Margin="2,4,0,8"/>
                             <Border Style="{StaticResource Card}" Padding="14">
@@ -237,7 +255,7 @@
                                         </Border>
                                         <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                                             <TextBlock Text="GymMate" Style="{StaticResource SectionTitle}" FontSize="14"/>
-                                            <TextBlock Text="Версия 1.0 · база Microsoft SQL Server"
+                                            <TextBlock Text="Версия 1.0 · SQL Server или SQLite"
                                                        Style="{StaticResource Caption}"/>
                                         </StackPanel>
                                     </DockPanel>

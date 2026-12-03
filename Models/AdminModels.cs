@@ -31,6 +31,47 @@ public class AdminUserInfo
     public bool IsManager => Role == UserRoles.Manager;
     public bool IsAdmin => Role == UserRoles.Admin;
     public bool IsTrainer => Role == UserRoles.Trainer;
+    public bool CanBecomeManager => Role is UserRoles.Trainee or UserRoles.Trainer;
+    public bool CanRemoveManager => Role == UserRoles.Manager;
+}
+
+public class AdminTableInfo
+{
+    public string Name { get; init; } = "";
+    public string Label { get; init; } = "";
+    public int RowCount { get; init; }
+
+    public string DisplayName => $"{Label} · {RowCount}";
+
+    public override string ToString() => DisplayName;
+}
+
+public static class AdminTableCatalog
+{
+    private static readonly Dictionary<string, string> Labels = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Users"] = "Пользователи",
+        ["CheckIns"] = "Отметки в зале",
+        ["PartnerRequests"] = "Заявки напарников",
+        ["WorkoutAssignments"] = "Назначенные тренировки",
+        ["UserSettings"] = "Настройки пользователей",
+        ["PhoneVerifications"] = "Коды подтверждения",
+        ["UserBlocks"] = "Блокировки",
+        ["Messages"] = "Сообщения",
+        ["TrainerApplications"] = "Анкеты тренеров",
+        ["TrainerApplicationDocuments"] = "Документы анкет",
+        ["SupportRequests"] = "Обращения в поддержку",
+        ["UserReports"] = "Жалобы пользователей"
+    };
+
+    public static string Label(string tableName) =>
+        Labels.TryGetValue(tableName, out var label) ? label : tableName;
+
+    /// <summary>
+    /// Редактор таблиц работает только с известными таблицами приложения:
+    /// служебный журнал и случайные таблицы в dbo остаются недоступны.
+    /// </summary>
+    public static bool IsEditable(string tableName) => Labels.ContainsKey(tableName);
 }
 
 public class ManagerCreationResult

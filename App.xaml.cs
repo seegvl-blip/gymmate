@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 
 namespace GymMate;
 
@@ -22,10 +23,12 @@ public partial class App : Application
 
             var root = ex.GetBaseException();
             var message = IsDatabaseFailure(ex)
-                ? "Не удалось подключиться к Microsoft SQL Server.\n\n" +
-                  "Проверьте, что сервер запущен и база доступна. " +
-                  "Строку подключения можно задать в переменной окружения GYMMATE_CONNECTION.\n\n" +
-                  root.Message
+                ? "Не удалось открыть базу данных GymMate.\n\n" +
+                  "Приложение использует SQL Server, если он доступен, " +
+                  "и встроенную SQLite-базу в остальных случаях. " +
+                  "Проверьте права на папку %LOCALAPPDATA%\\GymMate " +
+                  "или задайте строку подключения в переменной окружения " +
+                  "GYMMATE_CONNECTION.\n\n" + root.Message
                 : "Не удалось запустить приложение.\n\n" + root.Message;
 
             MessageBox.Show(message, "GymMate", MessageBoxButton.OK, MessageBoxImage.Error);
@@ -37,7 +40,7 @@ public partial class App : Application
     {
         for (Exception? current = ex; current is not null; current = current.InnerException)
         {
-            if (current is SqlException or TimeoutException)
+            if (current is SqlException or SqliteException or TimeoutException)
                 return true;
         }
 

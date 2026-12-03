@@ -95,29 +95,60 @@
                                         </Border>
                                     </Grid>
 
-                                    <Border x:Name="Bubble" MaxWidth="280" Padding="12,8"
-                                            HorizontalAlignment="Left" Margin="0,3,0,0"
-                                            Background="{DynamicResource SurfaceBrush}"
-                                            BorderBrush="{DynamicResource BorderBrushSoft}"
-                                            BorderThickness="1"
-                                            CornerRadius="16,16,16,5">
-                                        <StackPanel>
-                                            <TextBlock x:Name="MessageText" Text="{Binding Text}"
-                                                       FontSize="14" TextWrapping="Wrap"
-                                                       Foreground="{DynamicResource TextBrush}"/>
-                                            <TextBlock x:Name="MessageTime" Text="{Binding TimeText}"
-                                                       FontSize="9" Margin="0,3,0,0"
-                                                       HorizontalAlignment="Right"
-                                                       Foreground="{DynamicResource SecondaryTextBrush}"/>
-                                        </StackPanel>
-                                    </Border>
+                                    <StackPanel x:Name="MessageRow" Orientation="Horizontal"
+                                                HorizontalAlignment="Left">
+                                        <Button x:Name="DeleteButton" FontSize="12"
+                                                Width="28" Height="28"
+                                                Margin="0,0,6,0" VerticalAlignment="Center"
+                                                Content="&#xE74D;"
+                                                ToolTip="Удалить сообщение"
+                                                AutomationProperties.Name="Удалить сообщение"
+                                                CommandParameter="{Binding}"
+                                                Command="{Binding DataContext.RequestDeleteMessageCommand,
+                                                          RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}">
+                                            <Button.Style>
+                                                <Style TargetType="Button"
+                                                       BasedOn="{StaticResource GhostIconButton}">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Setter Property="Opacity" Value="0.7"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsMine}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Opacity" Value="1"/>
+                                                            <Setter Property="Foreground"
+                                                                    Value="{DynamicResource ErrorBrush}"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+
+                                        <Border x:Name="Bubble" MaxWidth="280" Padding="12,8"
+                                                Margin="0,3,0,0"
+                                                Background="{DynamicResource SurfaceBrush}"
+                                                BorderBrush="{DynamicResource BorderBrushSoft}"
+                                                BorderThickness="1"
+                                                CornerRadius="16,16,16,5">
+                                            <StackPanel>
+                                                <TextBlock x:Name="MessageText" Text="{Binding Text}"
+                                                           FontSize="14" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource TextBrush}"/>
+                                                <TextBlock x:Name="MessageTime" Text="{Binding TimeText}"
+                                                           FontSize="9" Margin="0,3,0,0"
+                                                           HorizontalAlignment="Right"
+                                                           Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
                                 </StackPanel>
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding StartsGroup}" Value="True">
                                         <Setter TargetName="Bubble" Property="Margin" Value="0,10,0,0"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding IsMine}" Value="True">
-                                        <Setter TargetName="Bubble" Property="HorizontalAlignment" Value="Right"/>
+                                        <Setter TargetName="MessageRow" Property="HorizontalAlignment" Value="Right"/>
                                         <Setter TargetName="Bubble" Property="Background"
                                                 Value="{DynamicResource PrimaryBrush}"/>
                                         <Setter TargetName="Bubble" Property="BorderBrush"
@@ -308,6 +339,57 @@
                             Command="{Binding ConfirmBlockCommand}" Margin="0,18,0,0"/>
                     <Button Content="Отмена" Style="{StaticResource SecondaryButton}"
                             Command="{Binding CancelBlockCommand}" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Подтверждение удаления сообщения -->
+        <Grid Panel.ZIndex="60" Visibility="{Binding IsDeleteConfirmOpen, Converter={StaticResource BoolToVis}}">
+            <Button Command="{Binding CancelDeleteMessageCommand}" Background="{DynamicResource OverlayBrush}"
+                    BorderThickness="0" Focusable="False" Cursor="Hand">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"/>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+
+            <Border VerticalAlignment="Bottom" Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1,1,1,0"
+                    CornerRadius="24,24,0,0" Padding="20,10,20,20">
+                <StackPanel>
+                    <Border Width="36" Height="4" CornerRadius="2"
+                            Background="{DynamicResource BorderBrushSoft}"
+                            HorizontalAlignment="Center" Margin="0,0,0,16"/>
+
+                    <Border Width="54" Height="54" CornerRadius="27"
+                            Background="{DynamicResource DangerSoftBrush}" HorizontalAlignment="Center">
+                        <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="22"
+                                   Foreground="{DynamicResource ErrorBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+
+                    <TextBlock Text="Удалить сообщение?" Style="{StaticResource Heading}"
+                               FontSize="20" TextAlignment="Center" Margin="0,12,0,0"/>
+
+                    <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="10"
+                            Padding="12,9" Margin="10,12,10,0">
+                        <TextBlock Text="{Binding DeleteMessagePreview}" FontSize="13"
+                                   Foreground="{DynamicResource TextBrush}"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </Border>
+
+                    <TextBlock Text="Сообщение исчезнет из переписки у вас и у собеседника. Это действие нельзя отменить."
+                               Style="{StaticResource Caption}" TextAlignment="Center"
+                               Margin="10,8,10,0"/>
+
+                    <TextBlock Text="{Binding DeleteError}" Style="{StaticResource ErrorText}"
+                               TextAlignment="Center" Margin="10,6,10,0"/>
+
+                    <Button Content="Удалить" Style="{StaticResource DangerButton}"
+                            Command="{Binding ConfirmDeleteMessageCommand}" Margin="0,16,0,0"/>
+                    <Button Content="Отмена" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding CancelDeleteMessageCommand}" Margin="0,8,0,0"/>
                 </StackPanel>
             </Border>
         </Grid>

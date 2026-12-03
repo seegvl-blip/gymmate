@@ -35,6 +35,11 @@ public partial class ChatViewModel : ObservableObject
     [ObservableProperty] private bool _hasMessages;
     [ObservableProperty] private bool _isActionsOpen;
     [ObservableProperty] private bool _isBlockConfirmOpen;
+    [ObservableProperty] private bool _isDeleteConfirmOpen;
+    [ObservableProperty] private string _deleteMessagePreview = "";
+    [ObservableProperty] private string _deleteError = "";
+
+    private int _pendingDeleteMessageId;
 
     public ObservableCollection<ChatMessage> Messages { get; } = new();
 
@@ -55,6 +60,10 @@ public partial class ChatViewModel : ObservableObject
         SendError = "";
         IsActionsOpen = false;
         IsBlockConfirmOpen = false;
+        IsDeleteConfirmOpen = false;
+        DeleteMessagePreview = "";
+        DeleteError = "";
+        _pendingDeleteMessageId = 0;
 
         ReloadMessages();
         DatabaseService.Instance.MarkMessagesRead(_me, _partner);
@@ -111,6 +120,12 @@ public partial class ChatViewModel : ObservableObject
     [RelayCommand]
     private void Back()
     {
+        if (IsDeleteConfirmOpen)
+        {
+            CancelDeleteMessage();
+            return;
+        }
+
         if (IsBlockConfirmOpen)
         {
             IsBlockConfirmOpen = false;
@@ -158,5 +173,48 @@ public partial class ChatViewModel : ObservableObject
         DatabaseService.Instance.BlockUser(_me, _partner);
         IsBlockConfirmOpen = false;
         _blocked();
+    }
+
+    [RelayCommand]
+    private void RequestDeleteMessage(ChatMessage? message)
+    {
+        if (message is null || !message.IsMine) return;
+
+        _pendingDeleteMessageId = message.Id;
+        DeleteMessagePreview = message.Text.ReplaceLineEndings(" ").Trim();
+        if (DeleteMessagePreview.Length > 120)
+            DeleteMessagePreview = DeleteMessagePreview[..120] + "…";
+
+        DeleteError = "";
+        IsActionsOpen = false;
+        IsBlockConfirmOpen = false;
+        IsDeleteConfirmOpen = true;
+    }
+
+    [RelayCommand]
+    private void CancelDeleteMessage()
+    {
+        _pendingDeleteMessageId = 0;
+        DeleteMessagePreview = "";
+        DeleteError = "";
+        IsDeleteConfirmOpen = false;
+    }
+
+    [RelayCommand]
+    private void ConfirmDeleteMessage()
+    {
+        if (_pendingDeleteMessageId == 0) return;
+
+        if (!DatabaseService.Instance.DeleteMessage(_me, _pendingDeleteMessageId))
+        {
+            DeleteError = "Не удалось удалить сообщение. Возможно, оно уже удалено.";
+            return;
+        }
+
+        _pendingDeleteMessageId = 0;
+        DeleteMessagePreview = "";
+        DeleteError = "";
+        IsDeleteConfirmOpen = false;
+        ReloadMessages();
     }
 }
